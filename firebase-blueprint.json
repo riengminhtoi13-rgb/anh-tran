@@ -1,0 +1,222 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Teacher or admin account profile stored privately for the owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["teacher", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AICharacter": {
+      "title": "AICharacter",
+      "description": "Reusable consistent AI character reference sheet for educational math videos.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "roleType": {
+          "type": "string",
+          "enum": ["teacher", "student", "narrator", "companion"]
+        },
+        "appearance": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "faceDetails": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "hairStyle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "outfit": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "signatureColor": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "personality": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "expressionStyle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "voicePreset": {
+          "type": "string",
+          "enum": ["Puck", "Charon", "Kore", "Fenrir", "Zephyr"]
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "name", "roleType", "appearance", "outfit", "voicePreset", "createdAt", "updatedAt"]
+    },
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "AI Math Video Studio Pro lesson project including director script, storyboard, editor timeline, QC report, and MP4 output.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["6", "7", "8", "9"]
+        },
+        "textbook": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "learningObjectives": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "SCRIPTED", "STORYBOARD_READY", "GENERATING", "EDITING", "QUALITY_CHECK", "COMPLETED"]
+        },
+        "productionMode": {
+          "type": "string",
+          "enum": ["ECONOMY", "BALANCED", "PREMIUM"]
+        },
+        "rawContent": {
+          "type": "string",
+          "maxLength": 30000
+        },
+        "settings": {
+          "type": "object"
+        },
+        "editorConfig": {
+          "type": "object"
+        },
+        "analysis": {
+          "type": "object"
+        },
+        "scenes": {
+          "type": "array"
+        },
+        "qualityReport": {
+          "type": "object"
+        },
+        "quiz": {
+          "type": "object"
+        },
+        "editHistory": {
+          "type": "array"
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "renderMode": {
+          "type": "string",
+          "enum": ["veo_ai", "hybrid", "animated_video"]
+        },
+        "videoDurationSec": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "title", "subject", "grade", "textbook", "status", "rawContent", "settings", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private teacher profile documents scoped by Firebase Auth UID."
+    },
+    "/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/AICharacter" },
+      "description": "Reusable consistent AI character reference sheets owned by a teacher."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/VideoProject" },
+      "description": "AI Math Video Studio Pro projects owned by a teacher."
+    }
+  }
+}

@@ -1,0 +1,203 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'anhtran131090@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role is string && data.role in ['teacher', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCharacter(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'roleType', 'appearance', 'outfit', 'voicePreset', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'roleType', 'appearance', 'faceDetails',
+          'hairStyle', 'outfit', 'signatureColor', 'personality',
+          'expressionStyle', 'voicePreset', 'avatarUrl', 'referenceSheetUrl',
+          'consistencyPrompt', 'styleTag', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.roleType is string && data.roleType in ['teacher', 'student', 'narrator', 'companion']
+        && data.appearance is string && data.appearance.size() <= 600
+        && (!('faceDetails' in data) || (data.faceDetails is string && data.faceDetails.size() <= 300))
+        && (!('hairStyle' in data) || (data.hairStyle is string && data.hairStyle.size() <= 200))
+        && data.outfit is string && data.outfit.size() <= 300
+        && (!('signatureColor' in data) || (data.signatureColor is string && data.signatureColor.size() <= 60))
+        && (!('personality' in data) || (data.personality is string && data.personality.size() <= 300))
+        && (!('expressionStyle' in data) || (data.expressionStyle is string && data.expressionStyle.size() <= 300))
+        && data.voicePreset is string && data.voicePreset in ['Puck', 'Charon', 'Kore', 'Fenrir', 'Zephyr']
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500))
+        && (!('referenceSheetUrl' in data) || (data.referenceSheetUrl is string && data.referenceSheetUrl.size() <= 500))
+        && (!('consistencyPrompt' in data) || (data.consistencyPrompt is string && data.consistencyPrompt.size() <= 1200))
+        && (!('styleTag' in data) || (data.styleTag is string && data.styleTag.size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'subject', 'grade', 'textbook', 'status', 'rawContent', 'settings', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'subject', 'grade', 'textbook', 'learningObjectives',
+          'status', 'productionMode', 'rawContent', 'settings', 'editorConfig',
+          'analysis', 'scenes', 'qualityReport', 'quiz', 'editHistory',
+          'videoUrl', 'renderMode', 'videoDurationSec', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80
+        && data.grade is string && data.grade in ['6', '7', '8', '9']
+        && data.textbook is string && data.textbook.size() >= 1 && data.textbook.size() <= 120
+        && (!('learningObjectives' in data) || (data.learningObjectives is string && data.learningObjectives.size() <= 2000))
+        && data.status is string && data.status in ['DRAFT', 'SCRIPTED', 'STORYBOARD_READY', 'GENERATING', 'EDITING', 'QUALITY_CHECK', 'COMPLETED']
+        && (!('productionMode' in data) || (data.productionMode is string && data.productionMode in ['ECONOMY', 'BALANCED', 'PREMIUM']))
+        && data.rawContent is string && data.rawContent.size() <= 30000
+        && data.settings is map
+        && (!('editorConfig' in data) || data.editorConfig is map)
+        && (!('analysis' in data) || data.analysis is map)
+        && (!('scenes' in data) || (data.scenes is list && data.scenes.size() <= 15))
+        && (!('qualityReport' in data) || data.qualityReport is map)
+        && (!('quiz' in data) || data.quiz is map)
+        && (!('editHistory' in data) || (data.editHistory is list && data.editHistory.size() <= 30))
+        && (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500))
+        && (!('renderMode' in data) || (data.renderMode is string && data.renderMode in ['veo_ai', 'hybrid', 'animated_video']))
+        && (!('videoDurationSec' in data) || (data.videoDurationSec is number && data.videoDurationSec >= 0 && data.videoDurationSec <= 1800))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().role == 'teacher'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUser(incoming())
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().uid == existing().uid
+            && incoming().role == existing().role
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /characters/{characterId} {
+      allow get: if isValidId(characterId) && isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(characterId)
+        && isVerified()
+        && isValidCharacter(incoming())
+        && incoming().id == characterId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(characterId)
+        && isVerified()
+        && isValidCharacter(incoming())
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().id == existing().id
+            && incoming().ownerId == existing().ownerId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'roleType', 'appearance', 'faceDetails', 'hairStyle',
+              'outfit', 'signatureColor', 'personality', 'expressionStyle',
+              'voicePreset', 'avatarUrl', 'referenceSheetUrl', 'consistencyPrompt',
+              'styleTag', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(characterId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(projectId)
+        && isVerified()
+        && isValidProject(incoming())
+        && incoming().id == projectId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isVerified()
+        && isValidProject(incoming())
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().id == existing().id
+            && incoming().ownerId == existing().ownerId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'grade', 'textbook', 'learningObjectives', 'status', 'productionMode', 'rawContent', 'settings', 'editorConfig', 'editHistory', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'analysis', 'editHistory', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'scenes', 'editHistory', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'qualityReport', 'editHistory', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'scenes', 'videoUrl', 'renderMode', 'videoDurationSec', 'editorConfig', 'qualityReport', 'editHistory', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['quiz', 'updatedAt'])
+            )
+          )
+        );
+      allow delete: if isValidId(projectId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}

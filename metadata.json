@@ -1,0 +1,6 @@
+{
+  "name": "AI Math Video Studio",
+  "description": "Trợ lý sáng tạo video bài học Toán THCS bằng AI dành cho giáo viên.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
